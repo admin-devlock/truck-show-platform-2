@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "test:cad": "node --test tests/cad-replacement.test.mjs tests/mezzanine-repair.test.mjs",
+    "test:cad:emulator": "npx --yes firebase-tools@13.35.1 emulators:exec --project demo-truckshow --only auth,firestore --config firebase.test.json 'node tests/cad-replacement.emulator.mjs'",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

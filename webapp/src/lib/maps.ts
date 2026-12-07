@@ -32,6 +32,7 @@ import { auditAction } from "./activity";
 import { getAuditContext } from "./audit-context";
 import type { BoothEdit } from "./booth-edit";
 import { commitAuditedBoothEdit } from "./audited-booth-store.mjs";
+import { replaceCadSafely, readReplacementBaseline, commitCadReplacement, conversionError } from "./cad-replacement.mjs";
 
 export type MapStatus = "processing" | "ready" | "error";
 
@@ -607,13 +608,14 @@ export async function addLevel(map: MapDoc, name: string, file: File): Promise<s
 
 /** Replace a level's CAD file (re-convert). Assignments survive (keyed by booth number). */
 export async function replaceLevelCad(map: MapDoc, levelId: string, file: File) {
-  await promoteDefaultLevel(map);
-  await updateDoc(levelDoc(map.id, levelId), {
-    sourceFile: file.name,
-    status: "processing" as MapStatus,
+  const context = getAuditContext();
+  await replaceCadSafely({
+    readBaseline: () => readReplacementBaseline(db, map.id, levelId),
+    backup: async () => saveRevisionSafetyBackup(map.id, await getMapBackup(map)),
+    convert: () => convertCadFile(file),
+    commit: (baseline: Awaited<ReturnType<typeof readReplacementBaseline>>, converted: ConvertedCad) =>
+      commitCadReplacement(db, map.id, levelId, baseline, converted, file.name, context),
   });
-  void convertAndStoreLevel(map.id, levelId, file);
-  auditAction("Replace level CAD", { mapId: map.id, levelId });
 }
 
 async function convertAndStoreLevel(mapId: string, levelId: string, file: File) {
@@ -687,7 +689,7 @@ export async function convertCadFile(file: File): Promise<ConvertedCad> {
   const response = await fetch("/api/convert", { method: "POST", body: form });
   if (!response.ok) {
     const { error } = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
-    throw new Error(error || `HTTP ${response.status}`);
+    throw new Error(conversionError(response.status, error));
   }
   const { svg, thumbSvg, booths, boothCount } = await response.json();
   if (!svg || !booths || !Array.isArray(booths.booths)) {

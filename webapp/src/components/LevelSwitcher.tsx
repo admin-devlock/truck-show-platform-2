@@ -352,12 +352,13 @@ function LevelActions({
           message={
             <>
               “{pendingFile.name}” will replace the floorplan for “{level.name}”. Exhibitor and
-              status assignments are kept where booth numbers still match; any on booths that
-              disappear are lost. This can’t be undone.
+              status assignments stay stored against their booth numbers; booths missing from
+              the new drawing will no longer be visible. A safety backup is saved in this
+              browser first. If conversion or saving fails, the existing floorplan stays unchanged.
             </>
           }
           confirmLabel="Slide to replace"
-          busyLabel="Replacing…"
+          busyLabel="Backing up and converting…"
           icon={<OverwriteGlyph />}
           onConfirm={async () => {
             await replaceLevelCad(map, level.id, pendingFile);

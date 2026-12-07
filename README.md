@@ -41,6 +41,27 @@ brew install libredwg              # provides dwgread
 
 ## Configuration
 
+### Safe CAD replacements
+
+Replacing an existing level first saves and verifies a full map backup in the
+browser's `truck-show-safety-backups` IndexedDB database. It converts the new CAD
+without changing the live level. Only a successful conversion is published, with
+the drawing, level metadata and audit event committed together. A failed upload
+(including HTTP 413), denied save, or competing level edit leaves the existing
+floorplan untouched. Assignments and status definitions are not rewritten.
+
+These browser backups are additional protection, not a replacement for Firebase
+backups or downloaded exports. They belong to that browser profile and can be lost
+if its site data is cleared. Oversized CAD files still need a smaller upload or
+offline conversion; this safeguard prevents the failed attempt from hiding a
+working floorplan, rather than raising the hosting provider's upload limit.
+
+Run `npm run test:cad` for offline safety tests and
+`npm run test:cad:emulator` for local transaction/rules tests (Java 17 required).
+Neither test command uses production data.
+
+### Firebase configuration
+
 Public Firebase web config (safe to expose; inlined into the client bundle):
 
 | Variable | |
